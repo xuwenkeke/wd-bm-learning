@@ -92,7 +92,7 @@
               class="fill-slot"
               :class="{ 'fill-slot-filled': seg.filled }"
               @click="seg.filled && removeFill(s, q)"
-            >{{ seg.filled }}</span>
+            >{{ seg.filled || '＿＿＿＿' }}</span>
           </template>
         </div>
 
@@ -195,7 +195,7 @@
                 class="fill-slot"
                 :class="{ 'fill-slot-filled': seg.filled }"
                 @click="seg.filled && removeFill(s, q)"
-              >{{ seg.filled }}</span>
+              >{{ seg.filled || '＿＿＿＿' }}</span>
             </template>
           </div>
 
@@ -333,7 +333,7 @@
               class="fill-slot"
               :class="{ 'fill-slot-filled': seg.filled }"
               @click="seg.filled && removeFill(s, q)"
-            >{{ seg.filled }}</span>
+            >{{ seg.filled || '＿＿＿＿' }}</span>
           </template>
         </div>
 
