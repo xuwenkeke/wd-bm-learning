@@ -152,6 +152,10 @@ createApp({
       const q = QUESTIONS.find((x) => x.id === id);
       return q ? q.q : "";
     }
+    function typeOf(id) {
+      const q = QUESTIONS.find((x) => x.id === id);
+      return q ? q.type : "";
+    }
     // 分段下标 -> 空序号：第 i 段（文本段）后的空序号即 i（仅 i < 段数-1 时为空段）
     function slotIndexOf(q, segIdx) {
       if (!q || q.type !== "fill") return null;
@@ -526,7 +530,7 @@ createApp({
       renderQ, selectFill, removeFill, toggleOption, optionClass,
       examOptionClass,
       submitAnswer, selfRate, nextQ, prevQ, goTypeTab, scheduleQuestion,
-      isExamAnswered, stemOf, finishExam,
+      isExamAnswered, stemOf, typeOf, finishExam,
     };
   },
 }).mount("#app");

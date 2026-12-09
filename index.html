@@ -50,8 +50,8 @@
         <h2 class="section-title">今日到期复习（{{ dueList.length }} 题）</h2>
         <ul class="due-list">
           <li v-for="id in dueList" :key="id" class="due-item">
-            <span class="due-item-q">{{ QUESTIONS.find(q => q.id === id) ? QUESTIONS.find(q => q.id === id).q.slice(0, 30) : '' }}</span>
-            <span class="due-item-type">{{ QUESTIONS.find(q => q.id === id) ? QUESTIONS.find(q => q.id === id).type : '' }}</span>
+            <span class="due-item-q">{{ stemOf(id).slice(0, 30) }}</span>
+            <span class="due-item-type">{{ typeLabel(typeOf(id)) }}</span>
           </li>
         </ul>
         <button class="btn btn-primary" @click="startReview()">开始到期复习</button>
@@ -286,7 +286,7 @@
       <ul v-if="wrongList.length" class="wrong-book-list">
         <li v-for="id in wrongList" :key="id" class="wrong-book-item">
           <div class="wrong-book-main">
-            <span class="q-type-tag">{{ typeLabel(QUESTIONS.find(q => q.id === id) ? QUESTIONS.find(q => q.id === id).type : '') }}</span>
+            <span class="q-type-tag">{{ typeLabel(typeOf(id)) }}</span>
             <p class="wrong-book-q">{{ stemOf(id) }}</p>
           </div>
           <button class="btn btn-secondary btn-sm" @click="startWrongReview(id)">重练</button>
