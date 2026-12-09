@@ -70,7 +70,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino 
 .result-line { font-weight: 700; margin: 0 0 4px; }
 .result-ok .result-line { color: var(--success); }
 .result-bad .result-line { color: var(--danger); }
-.result-answer { margin: 2px 0; color: var(--text-sub); }
+.result-answer { margin: 2px 0; color: var(--text-sub); white-space: pre-line; }
 .exam-header { justify-content: space-between; }
 .exam-timer { font-size: 18px; font-weight: 700; color: var(--primary-dark); background: var(--primary-light); border-radius: 10px; padding: 6px 14px; font-variant-numeric: tabular-nums; }
 .timer-danger { color: var(--danger); background: var(--danger-light); animation: pulse 1s infinite; }
