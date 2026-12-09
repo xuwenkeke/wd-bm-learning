@@ -26,7 +26,7 @@ function shuffle(arr) {
   return a;
 }
 
-createApp({
+const app = createApp({
   setup() {
     // ---------- 响应式状态 ----------
     const mode = ref("home"); // home | practice | exam | wrong | review
@@ -156,21 +156,14 @@ createApp({
       const q = QUESTIONS.find((x) => x.id === id);
       return q ? q.type : "";
     }
-    // 分段下标 -> 空序号：第 i 段（文本段）后的空序号即 i（仅 i < 段数-1 时为空段）
-    function slotIndexOf(q, segIdx) {
-      if (!q || q.type !== "fill") return null;
-      const segs = String(q.q).split("____");
-      return segIdx < segs.length - 1 ? segIdx : null;
-    }
-    function renderQ(q) {
+    // 分段结构（静态，不依赖填空作答状态）
+    function qSegs(q) {
       if (!q || q.type !== "fill") return [{ text: q ? q.q : "" }];
       const parts = [];
       const segs = String(q.q).split("____");
       segs.forEach((text, i) => {
         if (text) parts.push({ text });
-        if (i < segs.length - 1) {
-          parts.push({ slot: i, filled: fillSlots.value[i] != null });
-        }
+        if (i < segs.length - 1) parts.push({ slot: true, index: i });
       });
       return parts;
     }
@@ -256,12 +249,10 @@ createApp({
       if (mode.value === "exam") examAnswers.value = Object.assign({}, examAnswers.value, { [q.id]: fillSlots.value.slice() });
     }
     // 模板传的是分段下标（removeFill(s, q)），经 slotIndexOf 映射到空序号
-    function removeFill(segIdx, q) {
-      const target = q || currentQ.value;
-      const k = slotIndexOf(target, segIdx);
-      if (k == null) return;
+    function removeFill(slotIndex) {
+      if (slotIndex == null || slotIndex < 0) return;
       fillSlots.value = fillSlots.value.slice();
-      fillSlots.value[k] = null;
+      fillSlots.value[slotIndex] = null;
       const cur = currentQ.value;
       if (cur && mode.value === "exam") {
         examAnswers.value = Object.assign({}, examAnswers.value, { [cur.id]: fillSlots.value.slice() });
@@ -527,10 +518,24 @@ createApp({
       examResult, examTimeText, usedWords, typeLabel,
       // 方法
       goHome, startPractice, startExam, startWrongReview, startReview,
-      renderQ, selectFill, removeFill, toggleOption, optionClass,
+      qSegs, selectFill, removeFill, toggleOption, optionClass,
       examOptionClass,
       submitAnswer, selfRate, nextQ, prevQ, goTypeTab, scheduleQuestion,
       isExamAnswered, stemOf, typeOf, finishExam,
     };
   },
-}).mount("#app");
+});
+
+    // ---------- 子组件：填空空位（隔离渲染，避免多卡 v-show 干扰） ----------
+    const FillSlot = {
+      name: "FillSlot",
+      props: { slotIndex: Number, slots: Array },
+      emits: ["remove"],
+      template: '<span class="fill-slot" :class="{ \'fill-slot-filled\': filled }" @click="filled && $emit(\'remove\', slotIndex)">{{ word || "" }}</span>',
+      computed: {
+        filled() { return this.slots && this.slots[this.slotIndex] != null; },
+        word() { return this.slots ? this.slots[this.slotIndex] : null; },
+      },
+    };
+    app.component("fill-slot", FillSlot);
+app.mount("#app");

@@ -85,14 +85,14 @@
           <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
         </div>
         <div class="q-stem">
-          <template v-for="(seg, s) in renderQ(q)" :key="s">
+          <template v-for="(seg, s) in qSegs(q)" :key="s">
             <span v-if="!seg.slot">{{ seg.text }}</span>
-            <span
+            <fill-slot
               v-else
-              class="fill-slot"
-              :class="{ 'fill-slot-filled': seg.filled }"
-              @click="seg.filled && removeFill(s, q)"
-            >{{ seg.filled }}</span>
+              :slot-index="seg.index"
+              :slots="fillSlots"
+              @remove="removeFill"
+            ></fill-slot>
           </template>
         </div>
 
@@ -188,14 +188,14 @@
             <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
           </div>
           <div class="q-stem">
-            <template v-for="(seg, s) in renderQ(q)" :key="s">
+            <template v-for="(seg, s) in qSegs(q)" :key="s">
               <span v-if="!seg.slot">{{ seg.text }}</span>
-              <span
+              <fill-slot
                 v-else
-                class="fill-slot"
-                :class="{ 'fill-slot-filled': seg.filled }"
-                @click="seg.filled && removeFill(s, q)"
-              >{{ seg.filled }}</span>
+                :slot-index="seg.index"
+                :slots="fillSlots"
+                @remove="removeFill"
+              ></fill-slot>
             </template>
           </div>
 
@@ -326,14 +326,14 @@
           <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
         </div>
         <div class="q-stem">
-          <template v-for="(seg, s) in renderQ(q)" :key="s">
+          <template v-for="(seg, s) in qSegs(q)" :key="s">
             <span v-if="!seg.slot">{{ seg.text }}</span>
-            <span
+            <fill-slot
               v-else
-              class="fill-slot"
-              :class="{ 'fill-slot-filled': seg.filled }"
-              @click="seg.filled && removeFill(s, q)"
-            >{{ seg.filled }}</span>
+              :slot-index="seg.index"
+              :slots="fillSlots"
+              @remove="removeFill"
+            ></fill-slot>
           </template>
         </div>
 
