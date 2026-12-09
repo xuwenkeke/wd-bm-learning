@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>保密知识刷题</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== 首页 ==================== -->
+    <section v-if="mode === 'home'" class="page page-home">
+      <header class="page-header">
+        <h1 class="site-title">保密知识刷题</h1>
+        <p class="site-subtitle">练习 · 考试 · 复习，一站式刷题</p>
+      </header>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-value">{{ stats.total }}</span>
+          <span class="stat-label">总题数</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value">{{ stats.done }}</span>
+          <span class="stat-label">已答题数</span>
+        </div>
+        <div class="stat-card stat-card-accent">
+          <span class="stat-value">{{ stats.done ? Math.round((stats.correct / stats.done) * 100) : 0 }}%</span>
+          <span class="stat-label">正确率</span>
+        </div>
+        <div class="stat-card stat-card-danger">
+          <span class="stat-value">{{ wrongList.length }}</span>
+          <span class="stat-label">错题数</span>
+        </div>
+        <div class="stat-card stat-card-warn">
+          <span class="stat-value">{{ dueList.length }}</span>
+          <span class="stat-label">今日到期复习</span>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" @click="startPractice('fill')">顺序练习</button>
+        <button class="btn btn-primary" @click="startExam()">模拟考试</button>
+        <button class="btn btn-secondary" @click="startWrongReview()">错题本</button>
+        <button class="btn btn-secondary" @click="startReview()">记忆复习</button>
+      </div>
+
+      <section v-if="dueList.length" class="due-panel">
+        <h2 class="section-title">今日到期复习（{{ dueList.length }} 题）</h2>
+        <ul class="due-list">
+          <li v-for="id in dueList" :key="id" class="due-item">
+            <span class="due-item-q">{{ QUESTIONS.find(q => q.id === id) ? QUESTIONS.find(q => q.id === id).q.slice(0, 30) : '' }}</span>
+            <span class="due-item-type">{{ QUESTIONS.find(q => q.id === id) ? QUESTIONS.find(q => q.id === id).type : '' }}</span>
+          </li>
+        </ul>
+        <button class="btn btn-primary" @click="startReview()">开始到期复习</button>
+      </section>
+    </section>
+
+    <!-- ==================== 练习页 ==================== -->
+    <section v-if="mode === 'practice'" class="page page-practice">
+      <header class="page-header">
+        <h1 class="page-title">顺序练习</h1>
+        <button class="btn btn-ghost" @click="goHome()">返回首页</button>
+      </header>
+
+      <div class="type-tabs" role="tablist">
+        <button
+          v-for="tab in ['fill', 'judge', 'single', 'multi', 'essay']"
+          :key="tab"
+          class="type-tab"
+          :class="{ 'type-tab-active': typeTab === tab }"
+          @click="startPractice(tab)"
+        >{{ typeLabel(tab) }}</button>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
+      </div>
+
+      <div v-for="(q, i) in queue" :key="q.id" class="question-card" v-show="i === idx">
+        <div class="q-meta">
+          <span class="q-no">{{ idx + 1 }} / {{ queue.length }}</span>
+          <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
+        </div>
+        <div class="q-stem">
+          <template v-for="(seg, s) in renderQ(q)" :key="s">
+            <span v-if="!seg.slot">{{ seg.text }}</span>
+            <span
+              v-else
+              class="fill-slot"
+              :class="{ 'fill-slot-filled': seg.filled }"
+              @click="seg.filled && removeFill(s, q)"
+            >{{ seg.filled || '＿＿＿＿' }}</span>
+          </template>
+        </div>
+
+        <!-- 填空：候选词池 -->
+        <div v-if="q.type === 'fill'" class="fill-pool">
+          <button
+            v-for="(word, w) in q.pool"
+            :key="w"
+            class="pool-word"
+            :class="{ 'pool-word-used': usedWords.includes(word) }"
+            @click="selectFill(word, q)"
+          >{{ word }}</button>
+        </div>
+
+        <!-- 判断 -->
+        <div v-if="q.type === 'judge'" class="option-list">
+          <button class="option" :class="optionClass(q, 0)" @click="toggleOption(0)">
+            <span class="option-mark">A</span> 正确
+          </button>
+          <button class="option" :class="optionClass(q, 1)" @click="toggleOption(1)">
+            <span class="option-mark">B</span> 错误
+          </button>
+        </div>
+
+        <!-- 单选 / 多选 -->
+        <div v-if="q.type === 'single' || q.type === 'multi'" class="option-list">
+          <button
+            v-for="(opt, i) in q.options"
+            :key="i"
+            class="option"
+            :class="optionClass(q, i)"
+            @click="toggleOption(i)"
+          >{{ opt }}</button>
+        </div>
+
+        <!-- 简答 -->
+        <div v-if="q.type === 'essay'" class="essay-area">
+          <textarea v-model="essayText" class="essay-input" rows="4" placeholder="请输入你的答案…"></textarea>
+        </div>
+
+        <div class="q-actions">
+          <button class="btn btn-ghost" :disabled="idx === 0" @click="prevQ()">上一题</button>
+          <button
+            v-if="q.type !== 'essay'"
+            class="btn btn-primary"
+            :disabled="answered"
+            @click="submitAnswer()"
+          >{{ answered ? '已提交' : '提交答案' }}</button>
+          <button
+            v-if="q.type === 'essay'"
+            class="btn btn-primary"
+            :disabled="answered"
+            @click="submitAnswer()"
+          >{{ answered ? '已提交' : '提交并自评' }}</button>
+          <button class="btn btn-secondary" :disabled="idx === queue.length - 1" @click="nextQ()">下一题</button>
+        </div>
+
+        <!-- 判分结果 -->
+        <div v-if="result" class="result-panel" :class="result.ok ? 'result-ok' : 'result-bad'">
+          <p class="result-line">{{ result.ok ? '✓ 回答正确' : '✗ 回答错误' }}</p>
+          <p v-if="!result.ok" class="result-answer">
+            正确答案：{{ result.correctText }}
+          </p>
+          <p v-if="q.type === 'essay' && result.ok" class="result-answer">
+            参考答案：{{ result.correctText }}
+          </p>
+          <p v-if="result.selfRate !== undefined" class="result-answer">
+            自评：{{ result.selfRate ? '记住了' : '没记住' }}
+          </p>
+          <div v-if="q.type === 'essay' && result.selfRate === undefined" class="self-rate-group">
+            <button class="btn btn-primary btn-sm" @click="selfRate(true)">记住了</button>
+            <button class="btn btn-secondary btn-sm" @click="selfRate(false)">没记住</button>
+          </div>
+        </div>
+      </div>
+
+      <p v-if="!queue.length" class="empty-tip">该题型暂无题目</p>
+    </section>
+
+    <!-- ==================== 考试页 ==================== -->
+    <section v-if="mode === 'exam'" class="page page-exam">
+      <header class="page-header exam-header">
+        <h1 class="page-title">模拟考试</h1>
+        <div class="exam-timer" :class="{ 'timer-danger': examTime <= 60 }">
+          ⏱ {{ Math.floor(examTime / 60) }}:{{ String(examTime % 60).padStart(2, '0') }}
+        </div>
+      </header>
+
+      <div v-if="!result" class="exam-body">
+        <div class="question-card" v-for="(q, i) in queue" :key="q.id" v-show="i === idx">
+          <div class="q-meta">
+            <span class="q-no">第 {{ idx + 1 }} 题 / 共 {{ queue.length }} 题</span>
+            <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
+          </div>
+          <div class="q-stem">
+            <template v-for="(seg, s) in renderQ(q)" :key="s">
+              <span v-if="!seg.slot">{{ seg.text }}</span>
+              <span
+                v-else
+                class="fill-slot"
+                :class="{ 'fill-slot-filled': seg.filled }"
+                @click="seg.filled && removeFill(s, q)"
+              >{{ seg.filled || '＿＿＿＿' }}</span>
+            </template>
+          </div>
+
+          <div v-if="q.type === 'fill'" class="fill-pool">
+            <button
+              v-for="(word, w) in q.pool"
+              :key="w"
+              class="pool-word"
+              :class="{ 'pool-word-used': usedWords.includes(word) }"
+              @click="selectFill(word, q)"
+            >{{ word }}</button>
+          </div>
+
+          <div v-if="q.type === 'judge'" class="option-list">
+            <button class="option" :class="examOptionClass(q, 0)" @click="toggleOption(0)">
+              <span class="option-mark">A</span> 正确
+            </button>
+            <button class="option" :class="examOptionClass(q, 1)" @click="toggleOption(1)">
+              <span class="option-mark">B</span> 错误
+            </button>
+          </div>
+
+          <div v-if="q.type === 'single' || q.type === 'multi'" class="option-list">
+            <button
+              v-for="(opt, i) in q.options"
+              :key="i"
+              class="option"
+              :class="examOptionClass(q, i)"
+              @click="toggleOption(i)"
+            >{{ opt }}</button>
+          </div>
+
+          <div v-if="q.type === 'essay'" class="essay-area">
+            <textarea v-model="essayText" class="essay-input" rows="4" placeholder="请输入你的答案…"></textarea>
+          </div>
+        </div>
+
+        <!-- 答题卡 -->
+        <div class="answer-sheet">
+          <h2 class="section-title">答题卡</h2>
+          <div class="answer-grid">
+            <button
+              v-for="(q, i) in queue"
+              :key="q.id"
+              class="answer-cell"
+              :class="{ 'answer-cell-done': isExamAnswered(q.id) }"
+              @click="idx = i"
+            >{{ i + 1 }}</button>
+          </div>
+        </div>
+
+        <div class="q-actions">
+          <button class="btn btn-ghost" :disabled="idx === 0" @click="prevQ()">上一题</button>
+          <button class="btn btn-secondary" @click="nextQ()" :disabled="idx === queue.length - 1">下一题</button>
+          <button class="btn btn-danger" @click="finishExam()">交卷</button>
+        </div>
+      </div>
+
+      <!-- 交卷结果 -->
+      <div v-if="result" class="exam-result">
+        <h2 class="result-score">{{ result.score }} 分</h2>
+        <p class="result-summary">
+          答对 {{ result.correctCount }} / {{ queue.length }} 题，正确率 {{ result.score }}%
+        </p>
+        <div v-if="result.wrongList.length" class="wrong-summary">
+          <h3 class="section-title">错题列表</h3>
+          <ul class="wrong-list">
+            <li v-for="w in result.wrongList" :key="w.id" class="wrong-item">
+              <span class="wrong-item-q">{{ w.q.slice(0, 40) }}…</span>
+              <span class="wrong-item-ans">正确答案：{{ w.correctText }}</span>
+            </li>
+          </ul>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" @click="startExam()">再考一次</button>
+          <button class="btn btn-secondary" @click="goHome()">返回首页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 错题本页 ==================== -->
+    <section v-if="mode === 'wrong'" class="page page-wrong">
+      <header class="page-header">
+        <h1 class="page-title">错题本（{{ wrongList.length }}）</h1>
+        <button class="btn btn-ghost" @click="goHome()">返回首页</button>
+      </header>
+
+      <ul v-if="wrongList.length" class="wrong-book-list">
+        <li v-for="id in wrongList" :key="id" class="wrong-book-item">
+          <div class="wrong-book-main">
+            <span class="q-type-tag">{{ typeLabel(QUESTIONS.find(q => q.id === id) ? QUESTIONS.find(q => q.id === id).type : '') }}</span>
+            <p class="wrong-book-q">{{ stemOf(id) }}</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" @click="startWrongReview(id)">重练</button>
+        </li>
+      </ul>
+      <p v-else class="empty-tip">暂无错题，继续保持！</p>
+
+      <div v-if="wrongList.length" class="btn-group">
+        <button class="btn btn-primary" @click="startWrongReview()">重练全部错题</button>
+      </div>
+    </section>
+
+    <!-- ==================== 记忆复习页 ==================== -->
+    <section v-if="mode === 'review'" class="page page-review">
+      <header class="page-header">
+        <h1 class="page-title">记忆复习</h1>
+        <button class="btn btn-ghost" @click="goHome()">返回首页</button>
+      </header>
+
+      <div v-if="!queue.length" class="review-empty">
+        <p class="empty-tip">当前没有到期需要复习的题目。</p>
+        <button class="btn btn-primary" @click="goHome()">返回首页</button>
+      </div>
+
+      <div v-else class="review-info">
+        <p class="review-desc">
+          到期队列共 {{ queue.length }} 题。按记忆曲线复习，答对将延长下次复习间隔，答错将回到错题本。
+        </p>
+        <div class="progress-bar">
+          <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
+        </div>
+      </div>
+
+      <div v-for="(q, i) in queue" :key="q.id" class="question-card" v-show="i === idx">
+        <div class="q-meta">
+          <span class="q-no">{{ idx + 1 }} / {{ queue.length }}</span>
+          <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
+        </div>
+        <div class="q-stem">
+          <template v-for="(seg, s) in renderQ(q)" :key="s">
+            <span v-if="!seg.slot">{{ seg.text }}</span>
+            <span
+              v-else
+              class="fill-slot"
+              :class="{ 'fill-slot-filled': seg.filled }"
+              @click="seg.filled && removeFill(s, q)"
+            >{{ seg.filled || '＿＿＿＿' }}</span>
+          </template>
+        </div>
+
+        <div v-if="q.type === 'fill'" class="fill-pool">
+          <button
+            v-for="(word, w) in q.pool"
+            :key="w"
+            class="pool-word"
+            :class="{ 'pool-word-used': usedWords.includes(word) }"
+            @click="selectFill(word, q)"
+          >{{ word }}</button>
+        </div>
+
+        <div v-if="q.type === 'judge'" class="option-list">
+          <button class="option" :class="optionClass(q, 0)" @click="toggleOption(0)">
+            <span class="option-mark">A</span> 正确
+          </button>
+          <button class="option" :class="optionClass(q, 1)" @click="toggleOption(1)">
+            <span class="option-mark">B</span> 错误
+          </button>
+        </div>
+
+        <div v-if="q.type === 'single' || q.type === 'multi'" class="option-list">
+          <button
+            v-for="(opt, i) in q.options"
+            :key="i"
+            class="option"
+            :class="optionClass(q, i)"
+            @click="toggleOption(i)"
+          >{{ opt }}</button>
+        </div>
+
+        <div v-if="q.type === 'essay'" class="essay-area">
+          <textarea v-model="essayText" class="essay-input" rows="4" placeholder="请输入你的答案…"></textarea>
+        </div>
+
+        <div class="q-actions">
+          <button class="btn btn-ghost" :disabled="idx === 0" @click="prevQ()">上一题</button>
+          <button
+            v-if="q.type !== 'essay'"
+            class="btn btn-primary"
+            :disabled="answered"
+            @click="submitAnswer()"
+          >{{ answered ? '已提交' : '提交答案' }}</button>
+          <button
+            v-if="q.type === 'essay'"
+            class="btn btn-primary"
+            :disabled="answered"
+            @click="submitAnswer()"
+          >{{ answered ? '已提交' : '提交并自评' }}</button>
+          <button class="btn btn-secondary" :disabled="idx === queue.length - 1" @click="nextQ()">下一题</button>
+        </div>
+
+        <div v-if="result" class="result-panel" :class="result.ok ? 'result-ok' : 'result-bad'">
+          <p class="result-line">{{ result.ok ? '✓ 回答正确' : '✗ 回答错误' }}</p>
+          <p v-if="!result.ok" class="result-answer">正确答案：{{ result.correctText }}</p>
+          <p v-if="result.selfRate !== undefined" class="result-answer">自评：{{ result.selfRate ? '记住了' : '没记住' }}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js" integrity="sha384-W2ojk88ZUPvbiuvpgICaVwPJaPCQ75znd7mMIK7bXKpHI77z7qd+ExTAvIcuXJug174794" crossorigin="anonymous"></script>
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
