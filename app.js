@@ -5,7 +5,7 @@ const STORAGE = { progress: "progress", wrong: "wrong", stats: "stats" };
 const TYPE_LABELS = { fill: "填空题", judge: "判断题", single: "单选题", multi: "多选题", essay: "简答题" };
 const INTERVAL_LADDER = [1, 3, 7, 14, 30]; // 天
 const DAY_MS = 86400000;
-const EXAM_PLAN = { fill: 8, judge: 7, single: 8, multi: 7 }; // 共 30 题
+const EXAM_PLAN = { fill: 15, judge: 15, single: 15, multi: 15 }; // 共 60 题（不含简答题）
 const TOTAL_QUESTIONS = (typeof QUESTIONS !== "undefined" ? QUESTIONS.length : 123);
 
 function loadJSON(key, fallback) {
