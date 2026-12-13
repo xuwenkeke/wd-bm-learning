@@ -5,7 +5,7 @@ const STORAGE = { progress: "progress", wrong: "wrong", stats: "stats" };
 const TYPE_LABELS = { fill: "填空题", judge: "判断题", single: "单选题", multi: "多选题", essay: "简答题" };
 const INTERVAL_LADDER = [1, 3, 7, 14, 30]; // 天
 const DAY_MS = 86400000;
-const EXAM_PLAN = { fill: 15, judge: 15, single: 15, multi: 15 }; // 共 60 题（不含简答题）
+const EXAM_PLAN = { fill: 15, judge: 15, single: 15, multi: 15, essay: 3 }; // 共 63 题，按类型分组顺序出题
 const TOTAL_QUESTIONS = (typeof QUESTIONS !== "undefined" ? QUESTIONS.length : 123);
 
 function loadJSON(key, fallback) {
@@ -66,6 +66,8 @@ const app = createApp({
         else if (q.type === "single") selected.value = saved != null ? [saved] : [];
         else if (q.type === "multi") selected.value = Array.isArray(saved) ? saved.slice() : [];
         else selected.value = [];
+        // 简答题：恢复已写内容（未作答则为空）
+        essayText.value = q.type === "essay" && typeof saved === "string" ? saved : "";
       } else {
         selected.value = [];
       }
@@ -117,16 +119,28 @@ const app = createApp({
       if (mode.value !== "exam" || !queue.value.length) return null;
       let correct = 0;
       const wrongs = [];
-      queue.value.forEach((q) => {
+      // 客观题自动判分（未作答视为错误）
+      const objective = queue.value.filter((q) => q.type !== "essay");
+      objective.forEach((q) => {
         const user = examAnswers.value[q.id];
         if (user == null) { wrongs.push(q); return; }
         if (isCorrect(q, user)) correct++; else wrongs.push(q);
       });
+      // 简答题不自动判分，仅收集作答与参考答案供自评
+      const essays = queue.value
+        .filter((q) => q.type === "essay")
+        .map((q) => ({
+          id: q.id,
+          q: q.q,
+          user: typeof examAnswers.value[q.id] === "string" ? examAnswers.value[q.id] : "",
+          reference: q.answer,
+        }));
       return {
-        score: examTotal.value ? Math.round((correct / examTotal.value) * 100) : 0,
+        score: objective.length ? Math.round((correct / objective.length) * 100) : 0,
         correct,
-        total: examTotal.value,
+        total: objective.length,
         wrongs,
+        essays,
       };
     });
     const examTimeText = computed(() => {
@@ -277,6 +291,14 @@ const app = createApp({
       else if (q.type === "single") examAnswers.value = Object.assign({}, examAnswers.value, { [q.id]: selected.value[0] });
       else if (q.type === "multi") examAnswers.value = Object.assign({}, examAnswers.value, { [q.id]: selected.value.slice() });
     }
+    // 简答题输入：同步到共享文本，考试模式下按题持久化到 examAnswers
+    function onEssayInput(e) {
+      essayText.value = e && e.target ? e.target.value : "";
+      const q = currentQ.value;
+      if (q && q.type === "essay" && mode.value === "exam") {
+        examAnswers.value = Object.assign({}, examAnswers.value, { [q.id]: essayText.value });
+      }
+    }
     function correctOptionIndices(q) {
       if (q.type === "judge") return [q.answer ? 0 : 1];
       if (q.type === "single") return [q.answer];
@@ -361,7 +383,8 @@ const app = createApp({
         const pool = QUESTIONS.filter((q) => q.type === type);
         picked.push(...shuffle(pool).slice(0, EXAM_PLAN[type]));
       });
-      queue.value = shuffle(picked);
+      // 保持类型分组顺序：填空→判断→单选→多选→简答（组内随机）
+      queue.value = picked;
       examAnswers.value = {};
       examTime.value = 0;
       resetQuestionState();
@@ -391,7 +414,9 @@ const app = createApp({
       result.value = {
         score: er.score,
         correctCount: er.correct,
+        objectiveTotal: er.total,
         wrongList: wrongListPayload,
+        essays: er.essays,
       };
       answered.value = false;
     }
@@ -520,7 +545,7 @@ const app = createApp({
       goHome, startPractice, startExam, startWrongReview, startReview,
       qSegs, selectFill, removeFill, toggleOption, optionClass,
       examOptionClass,
-      submitAnswer, selfRate, nextQ, prevQ, goTypeTab, scheduleQuestion,
+      submitAnswer, selfRate, nextQ, prevQ, goTypeTab, scheduleQuestion, onEssayInput,
       isExamAnswered, stemOf, typeOf, finishExam,
     };
   },

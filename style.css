@@ -91,6 +91,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino 
 .wrong-item:last-child { border-bottom: none; }
 .wrong-item-q { display: block; margin-bottom: 2px; }
 .wrong-item-ans { color: var(--success); }
+.essay-review { text-align: left; }
+.essay-review-item { border-bottom: 1px dashed var(--border); padding: 10px 0; }
+.essay-review-item:last-child { border-bottom: none; }
+.essay-review-q { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.essay-review-ref { color: var(--success); }
 .wrong-book-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .wrong-book-item { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .wrong-book-main { min-width: 0; flex: 1; }

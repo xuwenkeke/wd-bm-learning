@@ -229,7 +229,7 @@
           </div>
 
           <div v-if="q.type === 'essay'" class="essay-area">
-            <textarea v-model="essayText" class="essay-input" rows="4" placeholder="请输入你的答案…"></textarea>
+            <textarea :value="essayText" @input="onEssayInput($event)" class="essay-input" rows="4" placeholder="请输入你的答案…"></textarea>
           </div>
         </div>
 
@@ -258,7 +258,7 @@
       <div v-if="result" class="exam-result">
         <h2 class="result-score">{{ result.score }} 分</h2>
         <p class="result-summary">
-          答对 {{ result.correctCount }} / {{ queue.length }} 题，正确率 {{ result.score }}%
+          客观题答对 {{ result.correctCount }} / {{ result.objectiveTotal }} 题，正确率 {{ result.score }}%
         </p>
         <div v-if="result.wrongList.length" class="wrong-summary">
           <h3 class="section-title">错题列表</h3>
@@ -268,6 +268,14 @@
               <span class="wrong-item-ans">正确答案：{{ w.correctText }}</span>
             </li>
           </ul>
+        </div>
+        <div v-if="result.essays.length" class="essay-review">
+          <h3 class="section-title">简答题（参考答案，供自评）</h3>
+          <div v-for="e in result.essays" :key="e.id" class="essay-review-item">
+            <p class="essay-review-q">{{ e.q }}</p>
+            <p class="result-answer">你的答案：{{ e.user || '（未作答）' }}</p>
+            <p class="result-answer essay-review-ref">参考答案：{{ e.reference }}</p>
+          </div>
         </div>
         <div class="btn-group">
           <button class="btn btn-primary" @click="startExam()">再考一次</button>

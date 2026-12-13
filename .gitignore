@@ -1,1 +1,4 @@
 *.pdf
+
+# DevEco Code 计划/本地配置目录
+.deveco/
