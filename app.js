@@ -62,7 +62,7 @@ const app = createApp({
       if (mode.value === "exam" && q) {
         const saved = examAnswers.value[q.id];
         if (Array.isArray(saved)) saved.forEach((w, i) => { if (i < n && w != null) next[i] = w; });
-        if (q.type === "judge") selected.value = [saved === true ? 0 : 1];
+        if (q.type === "judge") selected.value = saved == null ? [] : [saved === true ? 0 : 1];
         else if (q.type === "single") selected.value = saved != null ? [saved] : [];
         else if (q.type === "multi") selected.value = Array.isArray(saved) ? saved.slice() : [];
         else selected.value = [];
@@ -314,14 +314,8 @@ const app = createApp({
       if (selected.value.includes(i) && !qSel.includes(i)) cls.push("option-wrong");
       return cls.join(" ");
     }
-    // 考试页：未提交时高亮已选项，交卷后按判分结果着色
+    // 考试页：仅高亮已选项，作答过程中绝不暴露正确答案（交卷后由结果页统一展示）
     function examOptionClass(q, i) {
-      const qSel = correctOptionIndices(q);
-      if (isExamAnswered(q.id)) {
-        const cls = [];
-        if (qSel.includes(i)) cls.push("option-correct");
-        return cls.join(" ");
-      }
       return selected.value.includes(i) ? "option-selected" : "";
     }
     function isExamAnswered(id) {
