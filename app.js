@@ -349,6 +349,11 @@ const app = createApp({
       mode.value = "practice";
       syncFillSlots();
     }
+    // 打开错题本列表页
+    function openWrongBook() {
+      resetQuestionState();
+      mode.value = "wrong";
+    }
     function startWrongReview(id) {
       if (id != null) {
         // 单题重练
@@ -360,7 +365,7 @@ const app = createApp({
           .filter(Boolean);
       }
       resetQuestionState();
-      mode.value = "wrong";
+      mode.value = "wrongPractice";
       syncFillSlots();
     }
     function startReview() {
@@ -489,7 +494,7 @@ const app = createApp({
         essayShown.value = false;
         essayText.value = "";
         selected.value = [];
-      } else if (mode.value === "practice" || mode.value === "wrong" || mode.value === "review") {
+      } else if (mode.value === "practice" || mode.value === "wrong" || mode.value === "wrongPractice" || mode.value === "review") {
         result.value = { finished: true };
       }
     }
@@ -536,7 +541,7 @@ const app = createApp({
       currentQ, progressPct, typeCounts, examTotal, examAnsweredCount, examProgressPct,
       examResult, examTimeText, usedWords, typeLabel,
       // 方法
-      goHome, startPractice, startExam, startWrongReview, startReview,
+      goHome, startPractice, startExam, openWrongBook, startWrongReview, startReview,
       qSegs, selectFill, removeFill, toggleOption, optionClass,
       examOptionClass,
       submitAnswer, selfRate, nextQ, prevQ, goTypeTab, scheduleQuestion, onEssayInput,

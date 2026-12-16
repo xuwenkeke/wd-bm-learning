@@ -42,7 +42,7 @@
       <div class="btn-group">
         <button class="btn btn-primary" @click="startPractice('fill')">顺序练习</button>
         <button class="btn btn-primary" @click="startExam()">模拟考试</button>
-        <button class="btn btn-secondary" @click="startWrongReview()">错题本</button>
+        <button class="btn btn-secondary" @click="openWrongBook()">错题本</button>
         <button class="btn btn-secondary" @click="startReview()">记忆复习</button>
       </div>
 
@@ -307,21 +307,23 @@
       </div>
     </section>
 
-    <!-- ==================== 记忆复习页 ==================== -->
-    <section v-if="mode === 'review'" class="page page-review">
+    <!-- ==================== 记忆复习页 / 错题重练页 ==================== -->
+    <section v-if="mode === 'review' || mode === 'wrongPractice'" class="page page-review">
       <header class="page-header">
-        <h1 class="page-title">记忆复习</h1>
+        <h1 class="page-title">{{ mode === 'wrongPractice' ? '错题重练' : '记忆复习' }}</h1>
         <button class="btn btn-ghost" @click="goHome()">返回首页</button>
       </header>
 
       <div v-if="!queue.length" class="review-empty">
-        <p class="empty-tip">当前没有到期需要复习的题目。</p>
+        <p class="empty-tip">{{ mode === 'wrongPractice' ? '暂无错题。' : '当前没有到期需要复习的题目。' }}</p>
         <button class="btn btn-primary" @click="goHome()">返回首页</button>
       </div>
 
       <div v-else class="review-info">
         <p class="review-desc">
-          到期队列共 {{ queue.length }} 题。按记忆曲线复习，答对将延长下次复习间隔，答错将回到错题本。
+          {{ mode === 'wrongPractice'
+            ? '共 ' + queue.length + ' 题。答对将从错题本移除，答错将保留在错题本。'
+            : '到期队列共 ' + queue.length + ' 题。按记忆曲线复习，答对将延长下次复习间隔，答错将回到错题本。' }}
         </p>
         <div class="progress-bar">
           <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
@@ -406,6 +408,6 @@
 
   <script src="https://unpkg.com/vue@3.5.47/dist/vue.global.prod.js" integrity="sha384-W2ojk88ZUPvbiuvpgICaVwPJaPCQ75znd7mMIK7bXKpHI77z7qd+ExTAvIcuXJug" crossorigin="anonymous"></script>
   <script src="questions.js?v=20261213"></script>
-  <script src="app.js?v=20261213"></script>
+  <script src="app.js?v=20261216"></script>
 </body>
 </html>
