@@ -104,6 +104,13 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino 
 .review-desc { font-size: 14px; color: var(--text-sub); background: var(--warn-light); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
 .review-empty { text-align: center; padding: 40px 0; }
 .empty-tip { text-align: center; color: var(--text-sub); padding: 30px 0; font-size: 14px; }
+/* 键盘操作提示：默认隐藏，仅精细指针（桌面）显示 */
+.kbd-hint { display: none; margin: 0 0 14px; font-size: 13px; color: var(--text-sub); text-align: center; }
+@media (hover: hover) and (pointer: fine) { .kbd-hint { display: block; } }
+/* 练习 / 复习完成小结 */
+.finish-panel { text-align: center; padding: 48px 16px; }
+.finish-title { font-size: 20px; font-weight: 700; margin: 0 0 8px; color: var(--text); }
+.finish-sub { font-size: 14px; color: var(--text-sub); margin: 0 0 20px; }
 @media (max-width: 480px) { #app { padding: 12px 12px 32px; }
 .site-title { font-size: 22px; }
 .question-card { padding: 14px; }

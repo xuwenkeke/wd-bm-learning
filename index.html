@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>保密知识刷题</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
-  <link rel="stylesheet" href="style.css?v=20261213">
+  <link rel="stylesheet" href="style.css?v=20261216-2">
 </head>
 <body>
   <div id="app">
@@ -79,7 +79,9 @@
         <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
       </div>
 
-      <div v-for="(q, i) in queue" :key="q.id" class="question-card" v-show="i === idx">
+      <p class="kbd-hint">💡 电脑端可用 ← / → 切换题目，Enter 提交 / 下一题</p>
+
+      <div v-for="(q, i) in queue" :key="q.id" class="question-card" v-show="i === idx && !isFinished">
         <div class="q-meta">
           <span class="q-no">{{ idx + 1 }} / {{ queue.length }}</span>
           <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
@@ -147,11 +149,11 @@
             :disabled="answered"
             @click="submitAnswer()"
           >{{ answered ? '已提交' : '提交并自评' }}</button>
-          <button class="btn btn-secondary" :disabled="idx === queue.length - 1" @click="nextQ()">下一题</button>
+          <button class="btn btn-secondary" @click="nextQ()">{{ idx === queue.length - 1 ? '完成' : '下一题' }}</button>
         </div>
 
         <!-- 判分结果 -->
-        <div v-if="result" class="result-panel" :class="result.ok ? 'result-ok' : 'result-bad'">
+        <div v-if="result && !result.finished" class="result-panel" :class="result.ok ? 'result-ok' : 'result-bad'">
           <p class="result-line">{{ result.ok ? '✓ 回答正确' : '✗ 回答错误' }}</p>
           <p v-if="!result.ok" class="result-answer">
             正确答案：{{ result.correctText }}
@@ -167,6 +169,12 @@
             <button class="btn btn-secondary btn-sm" @click="selfRate(false)">没记住</button>
           </div>
         </div>
+      </div>
+
+      <div v-if="isFinished" class="finish-panel">
+        <p class="finish-title">本次练习完成 🎉</p>
+        <p class="finish-sub">共 {{ queue.length }} 题</p>
+        <button class="btn btn-primary" @click="goHome()">返回首页</button>
       </div>
 
       <p v-if="!queue.length" class="empty-tip">该题型暂无题目</p>
@@ -326,11 +334,12 @@
             : '到期队列共 ' + queue.length + ' 题。按记忆曲线复习，答对将延长下次复习间隔，答错将回到错题本。' }}
         </p>
         <div class="progress-bar">
-          <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
+          <div class="progress-fill" :style="{ width: queuePct + '%' }"></div>
         </div>
+        <p class="kbd-hint">💡 电脑端可用 ← / → 切换题目，Enter 提交 / 下一题</p>
       </div>
 
-      <div v-for="(q, i) in queue" :key="q.id" class="question-card" v-show="i === idx">
+      <div v-for="(q, i) in queue" :key="q.id" class="question-card" v-show="i === idx && !isFinished">
         <div class="q-meta">
           <span class="q-no">{{ idx + 1 }} / {{ queue.length }}</span>
           <span class="q-type-tag">{{ typeLabel(q.type) }}</span>
@@ -394,20 +403,26 @@
             :disabled="answered"
             @click="submitAnswer()"
           >{{ answered ? '已提交' : '提交并自评' }}</button>
-          <button class="btn btn-secondary" :disabled="idx === queue.length - 1" @click="nextQ()">下一题</button>
+          <button class="btn btn-secondary" @click="nextQ()">{{ idx === queue.length - 1 ? '完成' : '下一题' }}</button>
         </div>
 
-        <div v-if="result" class="result-panel" :class="result.ok ? 'result-ok' : 'result-bad'">
+        <div v-if="result && !result.finished" class="result-panel" :class="result.ok ? 'result-ok' : 'result-bad'">
           <p class="result-line">{{ result.ok ? '✓ 回答正确' : '✗ 回答错误' }}</p>
           <p v-if="!result.ok" class="result-answer">正确答案：{{ result.correctText }}</p>
           <p v-if="result.selfRate !== undefined" class="result-answer">自评：{{ result.selfRate ? '记住了' : '没记住' }}</p>
         </div>
+      </div>
+
+      <div v-if="isFinished" class="finish-panel">
+        <p class="finish-title">{{ mode === 'wrongPractice' ? '错题重练完成 🎉' : '本次复习完成 🎉' }}</p>
+        <p class="finish-sub">共 {{ queue.length }} 题</p>
+        <button class="btn btn-primary" @click="goHome()">返回首页</button>
       </div>
     </section>
   </div>
 
   <script src="https://unpkg.com/vue@3.5.47/dist/vue.global.prod.js" integrity="sha384-W2ojk88ZUPvbiuvpgICaVwPJaPCQ75znd7mMIK7bXKpHI77z7qd+ExTAvIcuXJug" crossorigin="anonymous"></script>
   <script src="questions.js?v=20261213"></script>
-  <script src="app.js?v=20261216"></script>
+  <script src="app.js?v=20261216-2"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // app.js — 保密知识刷题核心逻辑（Vue 3 Composition API，全局构建）
-const { createApp, ref, computed, watch } = Vue;
+const { createApp, ref, computed, watch, onMounted, onUnmounted } = Vue;
 
 const STORAGE = { progress: "progress", wrong: "wrong", stats: "stats" };
 const TYPE_LABELS = { fill: "填空题", judge: "判断题", single: "单选题", multi: "多选题", essay: "简答题" };
@@ -103,6 +103,12 @@ const app = createApp({
       const done = Object.values(stats.value.byType || {}).reduce((s, t) => s + (t.done || 0), 0);
       return TOTAL_QUESTIONS ? Math.round((done / TOTAL_QUESTIONS) * 100) : 0;
     });
+    // 本轮队列进度（当前题号 / 队列长度），用于错题重练 / 记忆复习
+    const queuePct = computed(() =>
+      queue.value.length ? Math.round(((idx.value + 1) / queue.value.length) * 100) : 0
+    );
+    // 是否处于「本次完成」态
+    const isFinished = computed(() => !!(result.value && result.value.finished));
     const typeCounts = computed(() => {
       const c = { fill: 0, judge: 0, single: 0, multi: 0, essay: 0 };
       QUESTIONS.forEach((q) => { c[q.type] = (c[q.type] || 0) + 1; });
@@ -508,6 +514,36 @@ const app = createApp({
         selected.value = [];
       }
     }
+
+    // ---------- 键盘快捷操作（PC 端） ----------
+    // ← / → 切换题目；Enter 未提交时提交、已提交时进入下一题
+    const KEY_NAV_MODES = new Set(["practice", "wrongPractice", "review"]);
+    function isTextEntry(el) {
+      if (!el) return false;
+      return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable === true;
+    }
+    function isInteractive(el) {
+      return !!(el && el.closest && el.closest("button, a, input, textarea, select, [contenteditable='true']"));
+    }
+    function onKeydown(e) {
+      if (!KEY_NAV_MODES.has(mode.value)) return;
+      if (isTextEntry(e.target)) return; // 不抢输入框的方向键 / 回车
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevQ();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nextQ();
+      } else if (e.key === "Enter") {
+        // 焦点在按钮等可交互元素上时交给原生行为，避免重复触发
+        if (isInteractive(e.target)) return;
+        e.preventDefault();
+        if (!answered.value) submitAnswer();
+        else nextQ();
+      }
+    }
+    onMounted(() => window.addEventListener("keydown", onKeydown));
+    onUnmounted(() => window.removeEventListener("keydown", onKeydown));
     function goTypeTab(tab) { startPractice(tab); }
     function examAnswer(q, value) { examAnswers.value[q.id] = value; }
     function examFillAnswer(q) {
@@ -538,7 +574,7 @@ const app = createApp({
       mode, typeTab, queue, idx, answered, result, examTime, examAnswers,
       wrongList, dueList, stats, fillSlots, selected, essayText, essayShown,
       // computed
-      currentQ, progressPct, typeCounts, examTotal, examAnsweredCount, examProgressPct,
+      currentQ, progressPct, queuePct, isFinished, typeCounts, examTotal, examAnsweredCount, examProgressPct,
       examResult, examTimeText, usedWords, typeLabel,
       // 方法
       goHome, startPractice, startExam, openWrongBook, startWrongReview, startReview,
